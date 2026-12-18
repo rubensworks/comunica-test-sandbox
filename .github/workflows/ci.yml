@@ -28,12 +28,24 @@ jobs:
           PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -eu
-          sed "s/HEAD_SHA/${HEAD_SHA}/g" "fixtures/${ARTIFACT}.md" > comparison-comment.md
           echo "$PULL_REQUEST_NUMBER" > comparison-pull-request.txt
-          cat comparison-comment.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ARTIFACT" != architecture-impact ]; then
+            sed "s/HEAD_SHA/${HEAD_SHA}/g" "fixtures/${ARTIFACT}.md" > comparison-comment.md
+            cat comparison-comment.md >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Like architecture-impact compare, which prints changed or unchanged
+          if [ "$(cat stub-architecture.txt 2> /dev/null || true)" = unchanged ]; then
+            state=unchanged
+          else
+            state=changed
+          fi
+          cp "fixtures/architecture-impact-${state}.md" comparison-comment.md
+          echo "$state" > comparison-changed.txt
+          if [ "$state" = changed ]; then
+            cat comparison-comment.md >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
-          path: |
-            comparison-comment.md
-            comparison-pull-request.txt
+          path: comparison-*

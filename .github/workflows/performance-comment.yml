@@ -1,7 +1,7 @@
 name: Performance comment
 
-# CI runs of pull requests from forks receive a read-only GITHUB_TOKEN, so they upload their
-# performance and bundle size comparisons as artifacts, which this workflow posts from the base repository.
+# CI runs of pull requests from forks receive a read-only GITHUB_TOKEN, so they upload their performance,
+# bundle size and architecture impact comparisons as artifacts, which this workflow posts from the base repository.
 on:
   workflow_run:
     workflows:
@@ -21,15 +21,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each artifact is published as a pull request artifact of the same name and,
-        # if comment is set, posted as its own comment, which is identified by the artifact name.
-        include:
-          - artifact: performance-comparison
-            comment: true
-          - artifact: bundle-size-comparison
-            comment: true
-          - artifact: architecture-impact
-            comment: false
+        # Each artifact is posted as its own comment, which is identified by the artifact name.
+        artifact:
+          - performance-comparison
+          - bundle-size-comparison
+          - architecture-impact
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -79,14 +75,27 @@ jobs:
           fi
       - name: Find the previous ${{ matrix.artifact }} comment
         id: previous-comment
-        if: steps.pull-request.outputs.number != '' && matrix.comment
+        if: steps.pull-request.outputs.number != ''
         uses: peter-evans/find-comment@v4
         with:
           issue-number: ${{ steps.pull-request.outputs.number }}
           comment-author: github-actions[bot]
           body-includes: <!-- ${{ matrix.artifact }} -->
+      # A comparison that marks itself unchanged only replaces an earlier comment, so it never starts one.
+      - name: Decide whether to post the ${{ matrix.artifact }}
+        id: post
+        if: steps.pull-request.outputs.number != ''
+        env:
+          PREVIOUS_COMMENT: ${{ steps.previous-comment.outputs.comment-id }}
+        run: |
+          set -eu
+          if [ -z "$PREVIOUS_COMMENT" ] && [ -f comparison-changed.txt ] && [ "$(tr -cd 'a-z' < comparison-changed.txt)" = unchanged ]; then
+            echo "The comparison is unchanged and was not posted before, skipping it."
+          else
+            echo "post=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Comment the ${{ matrix.artifact }} on the pull request
-        if: steps.pull-request.outputs.number != '' && matrix.comment
+        if: steps.post.outputs.post == 'true'
         uses: peter-evans/create-or-update-comment@v5
         with:
           issue-number: ${{ steps.pull-request.outputs.number }}
@@ -94,7 +103,7 @@ jobs:
           body-path: comparison-comment.md
           edit-mode: replace
       - name: Publish the ${{ matrix.artifact }} as a pull request artifact
-        if: steps.pull-request.outputs.number != ''
+        if: steps.post.outputs.post == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

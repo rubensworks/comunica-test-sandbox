@@ -1,6 +1,8 @@
+<!-- architecture-impact -->
+
 # Architecture impact
 
-Base `0e6f9d53`, head `f551df38`. The counts and graphs show the engine `@comunica/query-sparql`.
+Base 0e6f9d5329, head f551df387e. The counts and graphs show the engine `@comunica/query-sparql`.
 
 |  | Base | Head | Change |
 |-|-|-|-|
@@ -150,9 +152,9 @@ flowchart LR
 
 ## Bus dependencies
 
-| Dependency | Caused by |
-|-|-|
-| **+** `init → warmup` | `init/actors#query` |
+| Dependency | Caused by | Engines |
+|-|-|-|
+| **+** `init → warmup` | `init/actors#query` | query-sparql, query-sparql-file, query-sparql-file (browser), query-sparql-rdfjs |
 
 ## Added actors
 
@@ -160,7 +162,7 @@ An actor that is added to one engine but absent from another is worth a second l
 
 | Actor | Calls buses | query-sparql | query-sparql-file | query-sparql-file (browser) | query-sparql-rdfjs | query-sparql-rdfjs-lite |
 |-|-|-|-|-|-|-|
-| [`@comunica/actor-warmup-queries-sampled`](https://github.com/comunica/comunica/tree/master/packages/actor-warmup-queries-sampled)<br>`warmup/actors#queries-sampled` | none | **+ added** | **+ added** | **+ added** | **+ added** | absent |
+| [`@comunica/actor-warmup-queries-sampled`](https://github.com/comunica/comunica/tree/f551df387e/packages/actor-warmup-queries-sampled)<br>`warmup/actors#queries-sampled` | none | **+ added** | **+ added** | **+ added** | **+ added** | absent |
 
 ## Changed parameters of existing actors and mediators
 
@@ -168,6 +170,6 @@ Configs outside this repository that override these components may need the same
 
 | Component | Parameter | Base | Head | Engines |
 |-|-|-|-|-|
-| [`@comunica/actor-init-query`](https://github.com/comunica/comunica/tree/master/packages/actor-init-query)<br>`init/actors#query` | `mediatorWarmup` | not set | **+** `warmup/mediators#main` | query-sparql, query-sparql-file, query-sparql-file (browser), query-sparql-rdfjs |
+| [`@comunica/actor-init-query`](https://github.com/comunica/comunica/tree/f551df387e/packages/actor-init-query)<br>`init/actors#query` | `mediatorWarmup` | not set | **+** `warmup/mediators#main` | query-sparql, query-sparql-file, query-sparql-file (browser), query-sparql-rdfjs |
 
-Derived from the config files of the engine packages. Parameters that only have a default value in TypeScript are not covered.
+Derived from the config files of the engine packages. Not covered are parameters that only have a default value in TypeScript, such as a `@default` annotation, and components of which the id does not start with `urn:comunica:default:`.
