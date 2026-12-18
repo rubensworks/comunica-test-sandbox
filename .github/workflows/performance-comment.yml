@@ -98,5 +98,5 @@ jobs:
           ARTIFACT: ${{ matrix.artifact }}
         run: |
           gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}/artifacts/${ARTIFACT}" \
-            -H "X-GitHub-Api-Version: 2026-03-10" \
+            -H "X-GitHub-Api-Version: 1999-01-01" \
             -F body=@comparison-comment.md -f commit_oid="$HEAD_SHA"
