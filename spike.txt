@@ -1,1 +1,2 @@
 Spike commit 1
+Spike commit 2
